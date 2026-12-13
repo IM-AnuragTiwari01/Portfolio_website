@@ -27,6 +27,7 @@
 </head>
 
 <body>
+  <canvas id="cursorTrail" aria-hidden="true"></canvas>
   <!-- Spatial Environment Backdrop (Moves with Gyro/Mouse) -->
   <div class="spatial-env" id="spatialEnv" aria-hidden="true">
     <div class="spatial-grid"></div>
@@ -435,6 +436,62 @@ Always eager to learn and create impactful projects.`;
 
       requestAnimationFrame(animateSpatial);
     }
+
+    const trailCanvas = document.getElementById("cursorTrail");
+const ctx = trailCanvas.getContext("2d");
+
+const points = [];
+const TRAIL_LIFETIME = 350; // How long the trail stays visible (ms)
+const MAX_WIDTH = 8;        // Thickness of the trail at the cursor tip
+
+function resizeTrailCanvas() {
+  trailCanvas.width = window.innerWidth;
+  trailCanvas.height = window.innerHeight;
+}
+
+resizeTrailCanvas();
+window.addEventListener("resize", resizeTrailCanvas);
+
+// Record cursor positions with a timestamp
+window.addEventListener("mousemove", (e) => {
+  points.push({
+    x: e.clientX,
+    y: e.clientY,
+    time: performance.now(),
+  });
+});
+
+function drawTrail(now) {
+  ctx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+
+  // Drop points older than TRAIL_LIFETIME
+  while (points.length && now - points[0].time > TRAIL_LIFETIME) {
+    points.shift();
+  }
+
+  // Draw connected glowing segments that taper and fade out
+  for (let i = 1; i < points.length; i++) {
+    const p1 = points[i - 1];
+    const p2 = points[i];
+    const age = now - p2.time;
+    const progress = 1 - age / TRAIL_LIFETIME; // 1 = newest, 0 = oldest
+
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+
+    ctx.strokeStyle = `rgba(250, 204, 21, ${progress * 0.85})`; // Yellow
+    ctx.lineWidth = Math.max(1, progress * MAX_WIDTH);
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#f59e0b"; // Warm amber outer glow
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+  }
+
+  requestAnimationFrame(drawTrail);
+}
+
+requestAnimationFrame(drawTrail);
   </script>
 </body>
 
